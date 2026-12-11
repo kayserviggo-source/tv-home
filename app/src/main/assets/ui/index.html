@@ -171,6 +171,29 @@
     </div>
   </section>
 
+  <!-- From phone: a QR code that opens a page on the phone for sending a video -->
+  <section id="phone" class="view">
+    <div class="connect-main">
+      <div class="qr" id="phone-qr" aria-hidden="true"></div>
+      <div class="connect-text">
+        <div class="eyebrow">From phone</div>
+        <h1 class="connect-title">Play a video from your phone</h1>
+        <ol class="steps">
+          <li>Scan the code with your phone's camera. It needs to be on the same Wi-Fi as the TV.</li>
+          <li>Tap <b>Choose a video</b> and pick one.</li>
+          <li>It plays here, and the phone works as a remote.</li>
+        </ol>
+        <div class="phone-link" id="phone-link"></div>
+        <div class="connect-status" id="phone-status"></div>
+        <div class="phone-meter" id="phone-meter" hidden><i></i></div>
+        <div class="controls" data-zone="phone">
+          <button class="pill f glass" data-act="phone-done">Done</button>
+          <button class="pill f glass" data-act="phone-new">New link</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- All apps -->
   <section id="allapps" class="view">
     <header class="topbar">

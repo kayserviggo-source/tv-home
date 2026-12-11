@@ -229,6 +229,21 @@ final class Bridge {
     }
 
     @JavascriptInterface
+    public String getPhone() {
+        return PhoneVideo.get(activity).snapshot();
+    }
+
+    @JavascriptInterface
+    public void phoneStart() {
+        PhoneVideo.get(activity).start();
+    }
+
+    @JavascriptInterface
+    public void phoneNewLink() {
+        PhoneVideo.get(activity).newLink();
+    }
+
+    @JavascriptInterface
     public void spotifyConnect() {
         SpotifyLink.get(activity).startConnect();
     }

@@ -52,6 +52,8 @@ public class App extends Application {
         });
         if (isMainProcess()) {
             listenForWindows();
+            // From phone keeps listening once it has been used, so a link saved on the phone works.
+            PhoneVideo.get(this).startIfUsed();
         }
     }
 

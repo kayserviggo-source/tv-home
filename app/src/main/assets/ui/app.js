@@ -90,7 +90,8 @@
     shelfLayers: {},        // each app's shelf, built once and kept
     landing: store.get('landing', null),
     landingSig: '',
-    spotify: {},            // TV Home's own Spotify sign-in and the owner's music
+    spotify: {},
+    phone: {},              // From phone: the link for the phone and what is arriving            // TV Home's own Spotify sign-in and the owner's music
     spotifySig: '',
     connectStarted: false,
     lastMoveAt: 0,
@@ -398,6 +399,7 @@
     if (state.panel) { closePanel(); return; }
     if (state.view === 'ambient') { leaveAmbient(); return; }
     if (state.view === 'connect') { closeConnect(); return; }
+    if (state.view === 'phone') { goLanding(); return; }
     if (state.view === 'home') {
       var active = document.activeElement;
       if (state.shelf !== 'landing' || !active || !active.closest('#shelf-music')) { goLanding(); }
@@ -927,7 +929,8 @@
   var ICONS = {
     apps: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/>' +
       '<rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>',
-    panel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>'
+    panel: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M10.5 8.2v5.6l4.4-2.8z"/></svg>'
   };
 
   /** One app: its own banner when it has one, otherwise its icon and name on a calm tint. */
@@ -990,6 +993,7 @@
       var app = appByPkg(pkg);
       if (app) { dock.appendChild(appTile(app, n++)); }
     });
+    dock.appendChild(utilTile('phone', 'From phone', n++));
     dock.appendChild(utilTile('apps', 'All apps', n++));
     dock.appendChild(utilTile('panel', 'Control Centre', n++));
     markSounding();
@@ -1291,6 +1295,64 @@
     qr.innerHTML = '';
     qr._url = '';
     retry.hidden = !sp.configured;
+    if (!isShown(document.activeElement)) { focus(defaultFocus()); }
+  }
+
+  /* ---------- From phone: a video from the phone, played full screen by the TV side ---------- */
+
+  function openPhone() {
+    closePanel();
+    call('phoneStart');
+    show('phone');
+    loadPhone();
+  }
+
+  function loadPhone() {
+    var ph = callJson('getPhone', null);
+    if (!ph) { return; }
+    var before = state.phone || {};
+    state.phone = ph;
+    // Someone started sending while Home shows something else: say so.
+    if (ph.state === 'receiving' && before.state !== 'receiving' && state.visible && state.view !== 'phone') {
+      toast('A video is on its way from your phone');
+    }
+    if (state.view === 'phone') { renderPhone(); }
+  }
+
+  function renderPhone() {
+    var ph = state.phone || {};
+    var qr = $('#phone-qr');
+    var status = $('#phone-status');
+    var meter = $('#phone-meter');
+    if (ph.url) {
+      if (qr._url !== ph.url && window.qrcode) {
+        var code = window.qrcode(0, 'L');
+        code.addData(ph.url);
+        code.make();
+        qr.innerHTML = code.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        qr._url = ph.url;
+      }
+      $('#phone-link').innerHTML = 'Or type <b>' + esc(ph.url.replace(/^http:\/\//, '').replace(/\/$/, '')) + '</b> in the phone\'s browser.';
+    } else {
+      qr.innerHTML = '';
+      qr._url = '';
+      $('#phone-link').textContent = '';
+    }
+    var name = (ph.name || 'Video').replace(/\.[A-Za-z0-9]{2,5}$/, '');
+    meter.hidden = ph.state !== 'receiving';
+    if (ph.state === 'receiving') {
+      var f = ph.size ? ph.received / ph.size : 0;
+      status.textContent = 'Receiving \u201c' + name + '\u201d \u00b7 ' + Math.floor(f * 100) + '%';
+      $('i', meter).style.width = (f * 100).toFixed(1) + '%';
+    } else if (ph.state === 'playing') {
+      status.textContent = 'Playing \u201c' + name + '\u201d';
+    } else if (!ph.url && ph.state !== 'off') {
+      status.textContent = 'The TV is not on the home network.';
+    } else if (ph.state === 'off') {
+      status.textContent = ph.message || 'Starting\u2026';
+    } else {
+      status.textContent = ph.message || 'Waiting for a video\u2026';
+    }
     if (!isShown(document.activeElement)) { focus(defaultFocus()); }
   }
 
@@ -1867,6 +1929,14 @@
       case 'spotify-connect': openConnect(); break;
       case 'connect-retry': $('#qr').innerHTML = ''; call('spotifyConnect'); loadSpotify(); break;
       case 'connect-cancel': closeConnect(); break;
+      case 'phone': openPhone(); break;
+      case 'phone-done': goLanding(); break;
+      case 'phone-new':
+        call('phoneNewLink');
+        $('#phone-qr')._url = '';
+        loadPhone();
+        toast('New link. The old one no longer works.');
+        break;
       case 'spotify-disconnect':
         call('spotifyDisconnect');
         toast('Spotify disconnected');
@@ -2004,6 +2074,7 @@
         case 'media': pull(); break;
         case 'content': loadContent(); break;
         case 'spotify': loadSpotify(); break;
+        case 'phone': loadPhone(); break;
         case 'hold':
           // The TV side saw OK held down (more reliable than timing it here).
           noteInput();

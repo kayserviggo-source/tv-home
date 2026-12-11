@@ -46,6 +46,20 @@ public class HomeKeyService extends AccessibilityService {
     private final BroadcastReceiver openRequests = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            String video = intent.getStringExtra(PhoneVideoActivity.EXTRA_PATH);
+            if (video != null) {
+                // A video from the phone has arrived while another app was in front.
+                Intent play = new Intent(HomeKeyService.this, PhoneVideoActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra(PhoneVideoActivity.EXTRA_PATH, video)
+                        .putExtra(PhoneVideoActivity.EXTRA_TITLE, intent.getStringExtra(PhoneVideoActivity.EXTRA_TITLE));
+                try {
+                    startActivity(play);
+                } catch (RuntimeException ignored) {
+                    // PhoneVideo notices nothing opened and lets the video wait for TV Home.
+                }
+                return;
+            }
             String view = intent.getStringExtra(MainActivity.EXTRA_VIEW);
             openHome(view == null ? "home" : view);
         }

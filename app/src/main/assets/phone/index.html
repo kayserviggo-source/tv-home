@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Send to TV">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1A1613">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Send to TV</title>
+<style>
+  :root { --bg: #1A1613; --card: #241E1A; --line: rgba(239, 231, 218, 0.1); --cream: #EFE7DA; --muted: rgba(239, 231, 218, 0.6); --accent: #D3A55A; --ink: #1A1613; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--cream); }
+  body { font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; min-height: 100vh;
+    padding: max(28px, env(safe-area-inset-top)) 22px max(28px, env(safe-area-inset-bottom)); -webkit-font-smoothing: antialiased; }
+  main { max-width: 480px; margin: 0 auto; }
+  .eyebrow { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .eyebrow svg { width: 18px; height: 18px; }
+  h1 { margin: 10px 0 24px; font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 22px; margin-bottom: 14px; }
+  .hidden { display: none !important; }
+  .big { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 60px; border: 0; border-radius: 16px;
+    background: var(--accent); color: var(--ink); font: inherit; font-size: 19px; font-weight: 650; cursor: pointer; }
+  .big:active { transform: scale(0.985); }
+  .big svg { width: 22px; height: 22px; }
+  .quiet { display: block; width: 100%; margin-top: 10px; min-height: 48px; border: 1px solid var(--line); border-radius: 14px; background: transparent;
+    color: var(--cream); font: inherit; font-weight: 550; cursor: pointer; }
+  .sub { margin: 14px 2px 0; color: var(--muted); font-size: 15px; }
+  .name { font-weight: 650; font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .label { font-size: 13px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .meter { position: relative; height: 8px; margin-top: 16px; border-radius: 4px; background: rgba(239, 231, 218, 0.14); overflow: hidden; }
+  .meter i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 4px; background: var(--accent); transition: width 0.3s ease; }
+  .numbers { display: flex; justify-content: space-between; margin-top: 10px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .seek { position: relative; height: 28px; margin-top: 12px; touch-action: none; cursor: pointer; }
+  .seek .track { position: absolute; left: 0; right: 0; top: 11px; height: 6px; border-radius: 3px; background: rgba(239, 231, 218, 0.14); }
+  .seek .fill { position: absolute; left: 0; top: 11px; height: 6px; width: 0; border-radius: 3px; background: var(--accent); }
+  .seek .knob { position: absolute; top: 5px; width: 18px; height: 18px; margin-left: -9px; left: 0; border-radius: 50%; background: var(--cream); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.4); }
+  .buttons { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 18px; }
+  .round { display: flex; align-items: center; justify-content: center; width: 62px; height: 62px; border-radius: 50%; border: 1px solid var(--line);
+    background: rgba(239, 231, 218, 0.06); color: var(--cream); cursor: pointer; padding: 0; position: relative; }
+  .round svg { width: 26px; height: 26px; }
+  .round small { position: absolute; bottom: 9px; font-size: 10px; font-weight: 700; }
+  .round.main { width: 84px; height: 84px; background: var(--cream); color: var(--ink); border: 0; }
+  .round.main svg { width: 34px; height: 34px; }
+  .round:active { transform: scale(0.95); }
+  .msg { margin: 4px 2px 14px; color: #F0B49A; font-size: 15px; }
+  .tips { margin-top: 26px; color: var(--muted); font-size: 14px; }
+  .tips p { margin: 0 0 8px; }
+  .tips b { color: var(--cream); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="13" rx="2.5"/><path d="M8 20.5h8"/></svg>TV Home</div>
+  <h1>Play a video on the TV</h1>
+
+  <div class="msg hidden" id="msg" role="status"></div>
+
+  <!-- Sending from this phone -->
+  <section class="card hidden" id="sending">
+    <div class="label">Sending to the TV</div>
+    <div class="name" id="send-name"></div>
+    <div class="meter"><i id="send-bar"></i></div>
+    <div class="numbers"><span id="send-pct"></span><span id="send-left"></span></div>
+    <button class="quiet" id="cancel">Cancel</button>
+  </section>
+
+  <!-- The TV receiving something sent from elsewhere -->
+  <section class="card hidden" id="busy">
+    <div class="label">The TV is receiving</div>
+    <div class="name" id="busy-name"></div>
+    <div class="meter"><i id="busy-bar"></i></div>
+  </section>
+
+  <!-- Remote, while the TV plays -->
+  <section class="card hidden" id="remote">
+    <div class="label" id="remote-label">Playing on the TV</div>
+    <div class="name" id="remote-name"></div>
+    <div class="seek" id="seek"><div class="track"></div><div class="fill" id="seek-fill"></div><div class="knob" id="seek-knob"></div></div>
+    <div class="numbers"><span id="pos">0:00</span><span id="dur"></span></div>
+    <div class="buttons">
+      <button class="round" data-do="back" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><small>10</small></button>
+      <button class="round main" data-do="toggle" id="toggle" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor" id="toggle-icon"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg></button>
+      <button class="round" data-do="fwd" aria-label="Forward 10 seconds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg><small>10</small></button>
+    </div>
+    <button class="quiet" data-do="stop">Stop and close on the TV</button>
+  </section>
+
+  <!-- Play the last one again -->
+  <section class="card hidden" id="again">
+    <div class="label">Last video</div>
+    <div class="name" id="again-name"></div>
+    <button class="quiet" data-do="replay">Play it again on the TV</button>
+  </section>
+
+  <section class="card" id="pick">
+    <label class="big" id="choose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="choose-text">Choose a video</span>
+      <input type="file" id="file" accept="video/*" class="hidden">
+    </label>
+    <p class="sub" id="pick-sub">Pick one from your photos or files. It starts on the TV as soon as it has arrived.</p>
+  </section>
+
+  <div class="tips">
+    <p>Keep this page open while a video is sending. The phone and the TV need to be on the same Wi-Fi.</p>
+    <p>On iPhone, tap <b>Share</b> and then <b>Add to Home Screen</b> to keep this one tap away.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var xhr = null;          // the video on its way from this phone
+  var sent = null;         // { name, loaded, total, started }
+  var tv = {};             // what the TV said last
+  var misses = 0;
+  var dragging = false;
+  var localNote = '';
+
+  function show(id, on) { $(id).classList.toggle('hidden', !on); }
+  function clock(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    return (h ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (r < 10 ? '0' : '') + r;
+  }
+  function size(bytes) {
+    var mb = bytes / 1048576;
+    return mb >= 1024 ? (mb / 1024).toFixed(1) + ' GB' : Math.max(1, Math.round(mb)) + ' MB';
+  }
+  function nice(name) { return (name || 'Video').replace(/\.[A-Za-z0-9]{2,5}$/, ''); }
+
+  function note(text) { localNote = text || ''; render(); }
+
+  /* ---------- Sending ---------- */
+
+  function send(file) {
+    if (!file) { return; }
+    if (xhr) { xhr.abort(); }
+    note('');
+    sent = { name: file.name || 'Video', loaded: 0, total: file.size || 0, started: Date.now() };
+    var request = new XMLHttpRequest();
+    xhr = request;
+    request.open('POST', 'send');
+    request.setRequestHeader('X-Name', encodeURIComponent(file.name || 'Video'));
+    request.upload.onprogress = function (e) {
+      if (xhr !== request) { return; }
+      if (e.lengthComputable) { sent.loaded = e.loaded; sent.total = e.total; }
+      render();
+    };
+    request.onload = function () {
+      if (xhr !== request) { return; }
+      xhr = null;
+      var answer = {};
+      try { answer = JSON.parse(request.responseText || '{}'); } catch (err) { answer = {}; }
+      if (request.status !== 200) { sent = null; note(answer.error || 'The TV did not take the video. Try again.'); return; }
+      sent = null;
+      note('');
+      poll();
+    };
+    request.onerror = function () {
+      if (xhr !== request) { return; }
+      xhr = null; sent = null;
+      note('The video did not get to the TV. Check that the phone is on the same Wi-Fi as the TV, then try again.');
+    };
+    request.onabort = function () { if (xhr === request) { xhr = null; sent = null; render(); } };
+    request.send(file);
+    render();
+  }
+
+  $('file').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    send(file);
+    this.value = '';
+  });
+  $('cancel').addEventListener('click', function () { if (xhr) { xhr.abort(); } note('Stopped sending.'); });
+
+  /* ---------- Remote ---------- */
+
+  function command(what, value) {
+    var url = 'do?c=' + what + (value !== undefined ? '&v=' + Math.round(value) : '');
+    fetch(url, { method: 'POST', cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) { tv = s; misses = 0; render(); }).catch(function () {});
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-do]'), function (button) {
+    button.addEventListener('click', function () {
+      var what = button.getAttribute('data-do');
+      if (what === 'toggle' && tv) { tv.playing = !tv.playing; render(); }
+      command(what);
+    });
+  });
+
+  var seek = $('seek');
+  function seekAt(clientX) {
+    var box = seek.getBoundingClientRect();
+    var f = Math.max(0, Math.min(1, (clientX - box.left) / box.width));
+    return f * (tv.duration || 0);
+  }
+  function drawSeek(ms) {
+    var f = tv.duration ? Math.max(0, Math.min(1, ms / tv.duration)) : 0;
+    $('seek-fill').style.width = (f * 100) + '%';
+    $('seek-knob').style.left = (f * 100) + '%';
+    $('pos').textContent = clock(ms);
+  }
+  seek.addEventListener('pointerdown', function (e) { if (!tv.duration) { return; } dragging = true; seek.setPointerCapture(e.pointerId); drawSeek(seekAt(e.clientX)); });
+  seek.addEventListener('pointermove', function (e) { if (dragging) { drawSeek(seekAt(e.clientX)); } });
+  seek.addEventListener('pointerup', function (e) {
+    if (!dragging) { return; }
+    dragging = false;
+    var to = seekAt(e.clientX);
+    tv.position = to;
+    command('seek', to);
+  });
+  seek.addEventListener('pointercancel', function () { dragging = false; });
+
+  /* ---------- What the TV is doing ---------- */
+
+  function poll() {
+    if (document.hidden) { return; }
+    fetch('state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+      tv = s || {}; misses = 0; render();
+    }).catch(function () { misses++; render(); });
+  }
+
+  function render() {
+    var offline = misses >= 3 && !xhr;
+    var message = localNote || (offline ? 'The TV is not answering. Check that it is on and on the same Wi-Fi, and open TV Home on it once.' : (tv.message || ''));
+    $('msg').textContent = message;
+    show('msg', !!message);
+
+    // Sending from here
+    show('sending', !!sent);
+    if (sent) {
+      var f = sent.total ? sent.loaded / sent.total : 0;
+      $('send-name').textContent = nice(sent.name);
+      $('send-bar').style.width = (f * 100).toFixed(1) + '%';
+      $('send-pct').textContent = Math.floor(f * 100) + '% · ' + size(sent.loaded) + ' of ' + size(sent.total);
+      var took = (Date.now() - sent.started) / 1000;
+      var left = f > 0.02 && took > 2 ? Math.round(took / f - took) : -1;
+      $('send-left').textContent = f >= 1 ? 'Starting…' : left >= 0 ? (left >= 90 ? 'about ' + Math.round(left / 60) + ' min left' : 'about ' + Math.max(1, left) + ' s left') : '';
+    }
+
+    // The TV receiving from somewhere else
+    var otherSend = !sent && tv.state === 'receiving';
+    show('busy', otherSend);
+    if (otherSend) {
+      $('busy-name').textContent = nice(tv.name);
+      $('busy-bar').style.width = (tv.size ? tv.received / tv.size * 100 : 0).toFixed(1) + '%';
+    }
+
+    // Remote
+    var open = !!tv.open && !offline;
+    show('remote', open);
+    if (open) {
+      $('remote-name').textContent = nice(tv.name);
+      $('remote-label').textContent = tv.ended ? 'Finished on the TV' : tv.playing ? 'Playing on the TV' : 'Paused on the TV';
+      if (!dragging) { drawSeek(tv.position || 0); }
+      $('dur').textContent = tv.duration ? clock(tv.duration) : '';
+      var playing = !!tv.playing && !tv.ended;
+      $('toggle').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+      $('toggle-icon').innerHTML = playing
+        ? '<rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/>'
+        : '<path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/>';
+    }
+
+    show('again', !open && !sent && !otherSend && !!tv.again && !offline);
+    if (tv.again) { $('again-name').textContent = nice(tv.name); }
+
+    $('choose-text').textContent = open || tv.again ? 'Send another video' : 'Choose a video';
+    show('pick-sub', !open);
+    show('pick', !sent);
+  }
+
+  document.addEventListener('visibilitychange', poll);
+  setInterval(poll, 1000);
+  poll();
+  render();
+})();
+</script>
+</body>
+</html>

@@ -236,10 +236,16 @@
     spotifyDisconnect: function () { log.push('spotify disconnect'); spotify.connected = false; spotify.state = 'disconnected'; spotify.library = {}; },
     refreshSpotify: function () { log.push('refresh spotify'); },
     openSpotify: function (link) { log.push('spotify ' + link); return true; },
-    fixHomeButton: function () { log.push('fix home'); return param('fix', '1') === '1'; }
+    fixHomeButton: function () { log.push('fix home'); return param('fix', '1') === '1'; },
+    getPhone: function () { return JSON.stringify(phone); },
+    phoneStart: function () { log.push('phone start'); if (phone.state === 'off') { phone.state = 'ready'; phone.url = 'http://192.168.10.55:8642/k7Hq2mXr4P/'; } setTimeout(function () { window.TVHome.emit('phone', ''); }, 50); },
+    phoneNewLink: function () { log.push('phone new link'); phone.url = 'http://192.168.10.55:8642/Tn8wQe3Lb9/'; }
   };
 
+  var phone = { state: 'off', url: '', name: '', received: 0, size: 0, message: '' };
+
   window.Mock = {
+    phone: function (changes) { Object.keys(changes).forEach(function (k) { phone[k] = changes[k]; }); window.TVHome.emit('phone', ''); },
     set: function (changes) { Object.keys(changes).forEach(function (k) { np[k] = changes[k]; }); startedAt = Date.now(); }
   };
 })();

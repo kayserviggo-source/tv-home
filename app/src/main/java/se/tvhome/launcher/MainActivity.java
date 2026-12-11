@@ -80,6 +80,10 @@ public class MainActivity extends Activity {
         SpotifyLink spotify = SpotifyLink.get(this);
         spotify.setListener(() -> emit("spotify", ""));
         spotify.refreshLibrary(false);
+        PhoneVideo phone = PhoneVideo.get(this);
+        phone.setListener(() -> emit("phone", ""));
+        phone.startIfUsed();
+        phone.openPending(this);
         // If Android has dropped the Home button service, switch it back on (when allowed to).
         web.removeCallbacks(mendHomeButton);
         web.postDelayed(mendHomeButton, 3000);
@@ -108,6 +112,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         media.setListener(null);
         SpotifyLink.get(this).setListener(null);
+        PhoneVideo.get(this).setListener(null);
         web.destroy();
         super.onDestroy();
     }

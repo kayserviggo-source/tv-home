@@ -586,7 +586,8 @@ final class SpotifyLink {
     }
 
     /** The TV's address on the home network, for the phone to come back to. */
-    private static String lanAddress() {
+    /** The TV's address on the home network, or null when it is not on one. */
+    static String lanAddress() {
         try {
             for (NetworkInterface nif : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!nif.isUp() || nif.isLoopback()) {
